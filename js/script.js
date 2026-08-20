@@ -36,11 +36,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const animateStats = () => {
         statNumbers.forEach((element) => {
-            const target = Number(element.dataset.target);
+            const parsedTarget = Number.parseInt(element.dataset.target, 10);
+            const target = Number.isFinite(parsedTarget) && parsedTarget >= 0 ? parsedTarget : 0;
+
+            if (target <= 0) {
+                element.textContent = '0';
+                return;
+            }
+
             const duration = 1800;
-            const stepTime = Math.max(Math.floor(duration / target), 20);
+            const stepTime = Math.max(Math.floor(duration / Math.max(target, 1)), 20);
             let current = 0;
-            const increment = Math.ceil(target / (duration / stepTime));
+            const increment = Math.max(1, Math.ceil(target / Math.max(duration / stepTime, 1)));
             const timer = setInterval(() => {
                 current += increment;
                 if (current >= target) {

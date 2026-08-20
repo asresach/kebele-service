@@ -10,6 +10,5 @@ if ($conn->connect_error) {
     die('Database connection failed: ' . $conn->connect_error);
 }
 
-// Optional: set charset
 $conn->set_charset('utf8mb4');
-?> },{
+
