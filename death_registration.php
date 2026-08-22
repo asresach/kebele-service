@@ -91,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ensureVitalEventColumn($conn, 'deceased_id_number', 'VARCHAR(100)');
         ensureVitalEventColumn($conn, 'deceased_dob', 'VARCHAR(50)');
         ensureVitalEventColumn($conn, 'death_certificate_path', 'VARCHAR(255)');
+        ensureVitalEventColumn($conn, 'applicant_photo_path', 'VARCHAR(255)');
         ensureVitalEventColumn($conn, 'region', 'VARCHAR(255)');
         ensureVitalEventColumn($conn, 'zone', 'VARCHAR(255)');
         ensureVitalEventColumn($conn, 'woreda', 'VARCHAR(255)');
@@ -113,9 +114,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $sql = "INSERT INTO vital_events (user_name, event_type, person_name, event_date, place, phone, tracking_id, application_number, status, kebele_woreda, deceased_id_number, deceased_dob, death_certificate_path, region, zone, woreda, kebele) VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $applicantPhotoPath = '';
+        if (isset($_FILES['applicant_photo']) && $_FILES['applicant_photo']['error'] === UPLOAD_ERR_OK) {
+            $photoDir = __DIR__ . '/uploads/photos/';
+            if (!is_dir($photoDir)) {
+                mkdir($photoDir, 0777, true);
+            }
+
+            $photoName = time() . '_photo_' . basename((string)$_FILES['applicant_photo']['name']);
+            $photoTargetPath = $photoDir . $photoName;
+            $photoFileType = strtolower(pathinfo($photoTargetPath, PATHINFO_EXTENSION));
+            $allowedPhotoTypes = ['jpg', 'jpeg', 'png'];
+
+            if (in_array($photoFileType, $allowedPhotoTypes, true) && move_uploaded_file($_FILES['applicant_photo']['tmp_name'], $photoTargetPath)) {
+                $applicantPhotoPath = 'uploads/photos/' . $photoName;
+            }
+        }
+
+        $sql = "INSERT INTO vital_events (user_name, event_type, person_name, event_date, place, phone, tracking_id, application_number, status, kebele_woreda, deceased_id_number, deceased_dob, death_certificate_path, applicant_photo_path, region, zone, woreda, kebele) VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         if ($stmt = $conn->prepare($sql)) {
-            $stmt->bind_param('ssssssssssssssss', $reporterName, $eventType, $deceasedName, $eventDate, $placeOfDeath, $phone, $status, $kebeleWoreda, $deceasedIdNumber, $deceasedDob, $deathCertificatePath, $region, $zone, $woreda, $kebele);
+            $stmt->bind_param('ssssssssssssssssss', $reporterName, $eventType, $deceasedName, $eventDate, $placeOfDeath, $phone, $status, $kebeleWoreda, $deceasedIdNumber, $deceasedDob, $deathCertificatePath, $applicantPhotoPath, $region, $zone, $woreda, $kebele);
             if ($stmt->execute()) {
                 $insertId = $conn->insert_id;
                 $trackingId = 'DTH-' . date('Y') . '-' . str_pad((string)$insertId, 4, '0', STR_PAD_LEFT);
@@ -300,7 +318,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="text" id="kebele" name="kebele" required placeholder="ቀበሌ" value="<?php echo isset($kebele) ? htmlspecialchars($kebele, ENT_QUOTES, 'UTF-8') : ''; ?>">
         </div>
 
-        <h3>Required Document / አስፈላጊ ሰነድ</h3>
+        <h3>Required Documents & Photo / አስፈላጊ ሰነዶች እና ፎቶ</h3>
+
+        <div class="form-group">
+            <label for="applicant_photo">Applicant/Deceased Photo / የአመልካች ወይም የሟች ፎቶ (JPG / PNG)</label>
+            <input type="file" id="applicant_photo" name="applicant_photo" accept=".jpg, .jpeg, .png">
+            <div class="note">እባክዎ ግልጽ የሆነ ፎቶ ያያይዙ (አማራጭ)።</div>
+        </div>
 
         <div class="form-group">
             <label for="death_certificate">Medical / Hospital Death Certificate / የህክምና/የሆስፒታል የሞት ማረጋገጫ ሰነድ (PDF / Image)</label>
